@@ -5,6 +5,7 @@ import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from streamlit.errors import StreamlitSecretNotFoundError
 
 
 MODEL_NAME = "gemini-2.5-flash"
@@ -55,6 +56,15 @@ def generate_notes(pdf_file, mode: str, api_key: str) -> str:
             client.close()
 
 
+def get_api_key() -> Optional[str]:
+    try:
+        api_key = st.secrets["GEMINI_API_KEY"]
+    except (KeyError, StreamlitSecretNotFoundError):
+        api_key = None
+
+    return api_key or os.getenv("GEMINI_API_KEY") or None
+
+
 def main() -> None:
     load_dotenv()
 
@@ -68,11 +78,11 @@ def main() -> None:
         "Turn your course materials into a focused study guide or a practice quiz."
     )
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = get_api_key()
     if not api_key:
         st.error(
-            "GEMINI_API_KEY is not set. Add it to your environment or a local `.env` "
-            "file, then restart the app."
+            "GEMINI_API_KEY is not set. Add it to Streamlit secrets, your environment "
+            "or a local `.env` file, then restart the app."
         )
         st.stop()
 
