@@ -28,3 +28,7 @@ point. In the app's settings, add the Gemini key under **Secrets**:
 ```toml
 GEMINI_API_KEY = "your-gemini-api-key"
 ```
+
+GitHub Actions runs the test suite on pushes and pull requests targeting `main`.
+Streamlit Community Cloud automatically redeploys the app when changes are
+pushed to its connected branch.
