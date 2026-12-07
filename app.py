@@ -8,7 +8,7 @@ from google.genai import types
 from streamlit.errors import StreamlitSecretNotFoundError
 
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 STUDY_GUIDE = "Study Guide Summary"
 PRACTICE_QUIZ = "Practice Quiz"
 
@@ -41,16 +41,32 @@ def generate_notes(pdf_file, mode: str, api_key: str) -> str:
                 display_name=pdf_file.name,
             ),
         )
-        response = client.models.generate_content(
+        if not remote_file.name or not remote_file.uri or not remote_file.mime_type:
+            raise RuntimeError(
+                "Gemini returned incomplete metadata for the uploaded PDF. "
+                "Please try again."
+            )
+
+        interaction = client.interactions.create(
             model=MODEL_NAME,
-            contents=[remote_file, PROMPTS[mode]],
+            input=[
+                {
+                    "type": "document",
+                    "uri": remote_file.uri,
+                    "mime_type": remote_file.mime_type,
+                },
+                {"type": "text", "text": PROMPTS[mode]},
+            ],
+            store=False,
+            stream=False,
         )
-        if not response.text:
+        output_text = getattr(interaction, "output_text", None)
+        if not isinstance(output_text, str) or not output_text:
             raise RuntimeError("Gemini returned an empty response. Please try again.")
-        return response.text
+        return output_text
     finally:
         try:
-            if remote_file is not None:
+            if remote_file is not None and remote_file.name:
                 client.files.delete(name=remote_file.name)
         finally:
             client.close()
